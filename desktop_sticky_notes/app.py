@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QObject
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QApplication,
+    QColorDialog,
+    QFileDialog,
+    QMessageBox,
+)
+
+from .config import AppSettings, ensure_save_dir, load_settings, save_settings
+from .hotkeys import GlobalHotkeyManager
+from .note_window import StickyNoteWindow
+from .settings_dialog import SettingsDialog
+
+
+class StickyNotesController(QObject):
+    def __init__(self, app: QApplication) -> None:
+        super().__init__()
+        self.app = app
+        self.settings = load_settings()
+        self.notes: set[StickyNoteWindow] = set()
+        self.shutting_down = False
+        self._cascade_offset = 0
+
+        self.hotkeys = GlobalHotkeyManager(self)
+        self.hotkeys.activated.connect(self.create_note)
+        self.hotkeys.restart(self.settings.new_note_hotkey)
+
+        self.app.installEventFilter(self)
+        self.app.aboutToQuit.connect(self.hotkeys.stop)
+
+    def start(self) -> None:
+        self.create_note()
+
+    def create_note(self) -> None:
+        note = StickyNoteWindow(self, self.settings)
+        self.notes.add(note)
+        self._place_note(note)
+        note.show()
+        note.raise_()
+        note.activateWindow()
+
+    def note_closed(self, note: StickyNoteWindow) -> None:
+        self.notes.discard(note)
+
+    def save_note(self, note: StickyNoteWindow) -> None:
+        try:
+            save_dir = ensure_save_dir(self.settings)
+        except OSError as exc:
+            QMessageBox.warning(note, "保存失败", f"无法创建默认保存目录：\n{exc}")
+            return
+
+        default_name = f"note-{datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
+        default_path = save_dir / default_name
+        selected, _ = QFileDialog.getSaveFileName(
+            note,
+            "保存当前便签为 Markdown 文件",
+            str(default_path),
+            "Markdown 文件 (*.md);;所有文件 (*)",
+        )
+        if not selected:
+            return
+
+        path = Path(selected)
+        if path.suffix.lower() != ".md":
+            path = path.with_suffix(".md")
+
+        try:
+            path.write_text(note.current_markdown(), encoding="utf-8")
+        except OSError as exc:
+            QMessageBox.warning(note, "保存失败", f"无法写入文件：\n{exc}")
+            return
+
+        QMessageBox.information(note, "保存成功", f"已保存到：\n{path}")
+
+    def set_note_color(self, note: StickyNoteWindow) -> None:
+        color = QColorDialog.getColor(QColor(note.note_color), note, "选择当前便签颜色")
+        if color.isValid():
+            note.apply_local_color(color.name())
+
+    def open_settings(self) -> None:
+        parent = next(iter(self.notes), None)
+        dialog = SettingsDialog(self.settings, parent)
+        if dialog.exec() != SettingsDialog.Accepted:
+            return
+
+        new_settings = dialog.selected_settings()
+        try:
+            save_settings(new_settings)
+        except OSError as exc:
+            QMessageBox.warning(
+                parent,
+                "设置未保存",
+                "设置已在当前运行中生效，但无法写入配置文件。\n\n"
+                f"错误信息：\n{exc}",
+            )
+
+        self.settings = new_settings
+        self.hotkeys.restart(self.settings.new_note_hotkey)
+        for note in self.notes:
+            note.update_new_note_shortcut(self.settings.new_note_hotkey)
+
+    def request_exit(self) -> None:
+        if not self._confirm_exit():
+            return
+
+        self._shutdown_and_quit()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.app and event.type() == QEvent.Quit and not self.shutting_down:
+            if not self._confirm_exit():
+                event.ignore()
+                return True
+            self._shutdown_for_exit()
+            return False
+        return super().eventFilter(watched, event)
+
+    def _shutdown_and_quit(self) -> None:
+        self._shutdown_for_exit()
+        self.app.quit()
+
+    def _shutdown_for_exit(self) -> None:
+        self.shutting_down = True
+        self.hotkeys.stop()
+        for note in list(self.notes):
+            note.force_close()
+
+    def _confirm_exit(self) -> bool:
+        parent = next(iter(self.notes), None)
+        result = QMessageBox.question(
+            parent,
+            "退出便签程序",
+            "退出后，所有已存在的便签都会消失。\n\n请确认已经保存重要便签内容。是否继续退出？",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        return result == QMessageBox.Yes
+
+    def _place_note(self, note: StickyNoteWindow) -> None:
+        screen = QApplication.primaryScreen()
+        if screen is None:
+            return
+
+        available = screen.availableGeometry()
+        x = available.x() + 80 + self._cascade_offset
+        y = available.y() + 80 + self._cascade_offset
+        note.move(x, y)
+        self._cascade_offset = (self._cascade_offset + 28) % 196
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName("桌面便签")
+    app.setOrganizationName("DesktopStickyNotes")
+    app.setQuitOnLastWindowClosed(False)
+
+    controller = StickyNotesController(app)
+    controller.start()
+
+    return app.exec()

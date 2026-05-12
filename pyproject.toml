@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "desktop-sticky-notes"
+version = "0.1.0"
+description = "轻量取向的 Python 桌面便签工具"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "kawako" }]
+dependencies = [
+  "PySide6>=6.6",
+  "pynput>=1.7",
+]
+
+[project.scripts]
+desktop-sticky-notes = "desktop_sticky_notes.app:main"
+
+[tool.setuptools.packages.find]
+include = ["desktop_sticky_notes*"]
