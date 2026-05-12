@@ -30,34 +30,35 @@
 
 ## 安装与运行
 
-本项目测试环境使用：
+建议先创建并激活虚拟环境：
 
 ```bash
-/Users/kawako/opt/anaconda3/envs/note/bin/python --version
+python -m venv .venv
+source .venv/bin/activate
 ```
 
 安装依赖：
 
 ```bash
-/Users/kawako/opt/anaconda3/envs/note/bin/python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 如果默认源下载较慢，可以使用清华源：
 
 ```bash
-/Users/kawako/opt/anaconda3/envs/note/bin/python -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+python -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 运行：
 
 ```bash
-/Users/kawako/opt/anaconda3/envs/note/bin/python -m desktop_sticky_notes
+python -m desktop_sticky_notes
 ```
 
 也可以运行：
 
 ```bash
-/Users/kawako/opt/anaconda3/envs/note/bin/python main.py
+python main.py
 ```
 
 ## macOS 全局快捷键权限
@@ -69,19 +70,6 @@ macOS 下会优先使用系统原生的 `RegisterEventHotKey` 注册全局快捷
 系统设置 -> 隐私与安全性 -> 辅助功能
 
 为当前终端、IDE 或打包后的应用授予辅助功能权限，然后重新启动程序。也可以在全局设置里改成带修饰键的快捷键，例如 `Meta+Shift+N`。
-
-## 低占用设计
-
-第一版保留 PySide6 以保证桌面体验，但避免引入高占用组件：
-
-- 不使用 Electron、WebView 或前端运行时。
-- 不使用数据库、系统托盘、多进程架构或后台轮询。
-- 不自动保存草稿，也不在正常退出后恢复未保存便签。
-- 全局快捷键只保留一个监听器；修改快捷键时重建该监听器。
-- 设置窗口、颜色选择器和透明度输入框只在需要时创建。
-- 虽然依赖声明使用 `PySide6` 元包，程序运行时只导入 `QtCore`、`QtGui` 和 `QtWidgets` 等实际需要的模块。
-
-空闲状态下 CPU 占用目标是接近 0%。内存占用会包含 PySide6 的基础开销。
 
 ## 使用说明
 
