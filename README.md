@@ -5,11 +5,13 @@
 ## 下载安装
 
 - [下载 macOS 安装包（Apple Silicon / M 系列芯片）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest/download/DesktopStickyNotes-0.1.0.dmg)
+- [下载 Windows 可执行文件（64 位）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest/download/DesktopStickyNotes-0.1.0.exe)
 - [查看发布版本](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest)
 
-打开 DMG，将 `DesktopStickyNotes.app` 拖入 `Applications` 后启动。更新时先退出旧版，再替换应用。
+- **macOS**：打开 DMG，将 `DesktopStickyNotes.app` 拖入 `Applications` 后启动。更新时先退出旧版，再替换应用。应用使用本地 ad-hoc 签名，未经 Apple Developer ID 公证；若首次打开被系统拦截，请在确认下载来源可信后，到“系统设置 -> 隐私与安全性”中允许运行。
+- **Windows**：直接双击 `DesktopStickyNotes-0.1.0.exe` 即可运行，程序会在任务栏右下角系统托盘中显示图标（支持右键菜单新建便签、全局设置与退出程序）。
 
-当前仅提供 macOS arm64 安装包，其他平台请从源码运行或自行打包。应用使用本地 ad-hoc 签名，未经 Apple Developer ID 公证；若首次打开被系统拦截，请在确认下载来源可信后，到“系统设置 -> 隐私与安全性”中允许运行。
+其他平台请从源码运行或自行打包。
 
 ## 功能
 

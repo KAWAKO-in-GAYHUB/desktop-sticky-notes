@@ -10,7 +10,10 @@ from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
     QFileDialog,
+    QMenu,
     QMessageBox,
+    QStyle,
+    QSystemTrayIcon,
 )
 
 from .config import AppSettings, ensure_save_dir, load_settings, save_settings
@@ -37,6 +40,10 @@ class StickyNotesController(QObject):
 
         self.app.installEventFilter(self)
         self.app.aboutToQuit.connect(self.hotkeys.stop)
+
+        self.tray_icon: QSystemTrayIcon | None = None
+        if sys.platform == "win32":
+            self._setup_windows_tray()
 
     def start(self) -> None:
         self.create_note()
@@ -108,6 +115,7 @@ class StickyNotesController(QObject):
         self.hotkeys.restart(self.settings.new_note_hotkey)
         for note in self.notes:
             note.update_new_note_shortcut(self.settings.new_note_hotkey)
+        self._update_tray_tooltip()
 
     def request_exit(self) -> None:
         if not self._confirm_exit():
@@ -131,8 +139,53 @@ class StickyNotesController(QObject):
     def _shutdown_for_exit(self) -> None:
         self.shutting_down = True
         self.hotkeys.stop()
+        if self.tray_icon is not None:
+            self.tray_icon.hide()
         for note in list(self.notes):
             note.force_close()
+
+    def _setup_windows_tray(self) -> None:
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+
+        icon = self.app.windowIcon()
+        if icon.isNull():
+            icon = self.app.style().standardIcon(QStyle.SP_FileIcon)
+
+        tray = QSystemTrayIcon(icon, self)
+        menu = QMenu()
+        menu.addAction("新建便签", self.create_note)
+        menu.addAction("显示所有便签", self._show_all_or_create_note)
+        menu.addAction("全局设置", self.open_settings)
+        menu.addSeparator()
+        menu.addAction("退出便签程序", self.request_exit)
+
+        tray.setContextMenu(menu)
+        tray.activated.connect(self._on_tray_activated)
+        self._tray_menu = menu
+        self.tray_icon = tray
+        self._update_tray_tooltip()
+        tray.show()
+
+    def _update_tray_tooltip(self) -> None:
+        if self.tray_icon is not None:
+            self.tray_icon.setToolTip(f"桌面便签 ({self.settings.new_note_hotkey})")
+
+    def _show_all_or_create_note(self) -> None:
+        if not self.notes:
+            self.create_note()
+            return
+        for note in list(self.notes):
+            note.showNormal()
+            note.raise_()
+            note.activateWindow()
+
+    def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self._show_all_or_create_note()
 
     def _confirm_exit(self) -> bool:
         parent = next(iter(self.notes), None)
