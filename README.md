@@ -1,19 +1,23 @@
 # 桌面便签
 
-一个轻量取向的 Python 桌面便签工具。便签窗口会置顶显示，支持 Markdown 富文本编辑、右键菜单、全局新建快捷键和可持久化的默认设置。
+一个轻量取向的 Python 桌面便签工具。便签窗口会置顶显示，支持纯文本编辑、右键菜单、全局新建快捷键和可持久化的默认设置。内容按原样输入和显示，保存为 UTF-8 编码的 `.txt` 文件。
+
+## 下载安装
+
+- [下载 macOS 安装包（Apple Silicon / M 系列芯片）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest/download/DesktopStickyNotes-0.1.0.dmg)
+- [查看发布版本](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest)
+
+打开 DMG，将 `DesktopStickyNotes.app` 拖入 `Applications` 后启动。更新时先退出旧版，再替换应用。
+
+当前仅提供 macOS arm64 安装包，其他平台请从源码运行或自行打包。应用使用本地 ad-hoc 签名，未经 Apple Developer ID 公证；若首次打开被系统拦截，请在确认下载来源可信后，到“系统设置 -> 隐私与安全性”中允许运行。
 
 ## 功能
 
 - 便签默认置顶，可拖动、可自由调整窗口大小。
 - 双击便签会提示确认，确认后关闭当前便签。
-- 便签内容使用 Qt 原生 Markdown/富文本能力编辑和保存。
-- 已支持的实时 Markdown 输入规则：
-  - `# ` 到 `###### ` 标题
-  - `- `、`* `、`+ ` 无序列表
-  - `1. ` 有序列表
-  - `**加粗**`、`*斜体*`、`` `行内代码` ``
+- 便签内容使用基础纯文本编辑和保存。
 - 右键菜单支持：
-  - 保存当前便签为 `.md` 文件
+  - 保存当前便签为 `.txt` 文件
   - 修改当前便签颜色
   - 修改当前便签透明度
   - 新建便签
@@ -28,7 +32,7 @@
   - 恢复初始化设置
 - 退出程序前会提醒所有现有便签将消失，并要求确认。
 
-## 安装与运行
+## 源码运行
 
 建议先创建并激活虚拟环境：
 
@@ -60,6 +64,24 @@ python -m desktop_sticky_notes
 ```bash
 python main.py
 ```
+
+## macOS 打包为 DMG
+
+打包使用固定的 conda 环境：
+
+```bash
+/Users/kawako/opt/anaconda3/envs/note/bin/python -m pip install -r requirements-build.txt
+/Users/kawako/opt/anaconda3/envs/note/bin/python scripts/build_macos_dmg.py
+```
+
+构建完成后会生成：
+
+```text
+dist/DesktopStickyNotes.app
+dist/DesktopStickyNotes-0.1.0.dmg
+```
+
+`img.png` 会被转换为 macOS `.icns` 图标，并同时用于 Python 直接运行、`.app` 和 DMG 内的应用图标。DMG 默认只做本地 ad-hoc 签名，不做 Apple Developer ID 公证；在其他 Mac 首次打开时，可能需要在系统安全设置里允许运行。
 
 ## macOS 全局快捷键权限
 

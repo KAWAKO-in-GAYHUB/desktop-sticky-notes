@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
@@ -17,6 +17,9 @@ from .config import AppSettings, ensure_save_dir, load_settings, save_settings
 from .hotkeys import GlobalHotkeyManager
 from .note_window import StickyNoteWindow
 from .settings_dialog import SettingsDialog
+
+
+APP_ICON_NAME = "img.png"
 
 
 class StickyNotesController(QObject):
@@ -56,23 +59,23 @@ class StickyNotesController(QObject):
             QMessageBox.warning(note, "保存失败", f"无法创建默认保存目录：\n{exc}")
             return
 
-        default_name = f"note-{datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
+        default_name = f"note-{datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
         default_path = save_dir / default_name
         selected, _ = QFileDialog.getSaveFileName(
             note,
-            "保存当前便签为 Markdown 文件",
+            "保存当前便签为文本文件",
             str(default_path),
-            "Markdown 文件 (*.md);;所有文件 (*)",
+            "文本文件 (*.txt);;所有文件 (*)",
         )
         if not selected:
             return
 
         path = Path(selected)
-        if path.suffix.lower() != ".md":
-            path = path.with_suffix(".md")
+        if path.suffix.lower() != ".txt":
+            path = path.with_suffix(".txt")
 
         try:
-            path.write_text(note.current_markdown(), encoding="utf-8")
+            path.write_text(note.current_text(), encoding="utf-8")
         except OSError as exc:
             QMessageBox.warning(note, "保存失败", f"无法写入文件：\n{exc}")
             return
@@ -159,8 +162,42 @@ def main() -> int:
     app.setApplicationName("桌面便签")
     app.setOrganizationName("DesktopStickyNotes")
     app.setQuitOnLastWindowClosed(False)
+    apply_app_icon(app)
 
     controller = StickyNotesController(app)
     controller.start()
 
     return app.exec()
+
+
+def apply_app_icon(app: QApplication) -> None:
+    icon_path = resource_path(APP_ICON_NAME)
+    if not icon_path.exists():
+        return
+
+    icon = QIcon(str(icon_path))
+    if not icon.isNull():
+        app.setWindowIcon(icon)
+
+    if sys.platform == "darwin":
+        set_macos_dock_icon(icon_path)
+
+
+def resource_path(name: str) -> Path:
+    bundle_dir = getattr(sys, "_MEIPASS", None)
+    if bundle_dir:
+        return Path(bundle_dir) / name
+    return Path(__file__).resolve().parent.parent / name
+
+
+def set_macos_dock_icon(icon_path: Path) -> None:
+    try:
+        from AppKit import NSApplication, NSImage
+    except Exception:
+        return
+
+    image = NSImage.alloc().initWithContentsOfFile_(str(icon_path))
+    if image is None:
+        return
+
+    NSApplication.sharedApplication().setApplicationIconImage_(image)
