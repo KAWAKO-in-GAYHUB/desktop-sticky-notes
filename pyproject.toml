@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "desktop-sticky-notes"
-version = "0.1.0"
+version = "0.1.1"
 description = "轻量取向的 Python 桌面便签工具"
 readme = "README.md"
 requires-python = ">=3.10"

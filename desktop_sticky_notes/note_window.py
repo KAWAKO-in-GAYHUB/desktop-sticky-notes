@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from typing import Protocol
 
 from PySide6.QtCore import QEvent, Qt
@@ -68,6 +69,8 @@ class StickyNoteWindow(QMainWindow):
         self._apply_color(self.note_color)
 
         self._new_shortcut = QShortcut(QKeySequence(settings.new_note_hotkey), self)
+        if sys.platform == "win32":
+            self._new_shortcut.setAutoRepeat(False)
         self._new_shortcut.activated.connect(self.controller.create_note)
 
     def current_text(self) -> str:
@@ -79,6 +82,9 @@ class StickyNoteWindow(QMainWindow):
 
     def update_new_note_shortcut(self, hotkey_text: str) -> None:
         self._new_shortcut.setKey(QKeySequence(hotkey_text))
+
+    def set_local_shortcut_enabled(self, enabled: bool) -> None:
+        self._new_shortcut.setEnabled(enabled)
 
     def force_close(self) -> None:
         self._close_confirmed = True

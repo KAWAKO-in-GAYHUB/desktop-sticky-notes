@@ -3,6 +3,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import sys
+import time
 from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
@@ -130,35 +131,59 @@ class GlobalHotkeyManager(QObject):
         self._carbon_handler_ref = ctypes.c_void_p()
         self._carbon_hotkey_ref = ctypes.c_void_p()
 
-    def restart(self, hotkey_text: str) -> None:
+    def restart(self, hotkey_text: str) -> bool:
         self.stop()
         if sys.platform == "darwin" and self._start_carbon(hotkey_text):
-            return
+            return True
 
         try:
             from pynput import keyboard
 
             keys = keyboard.HotKey.parse(to_pynput_hotkey(hotkey_text))
-            self._hotkey = keyboard.HotKey(keys, self._emit_activated)
+            hotkey = keyboard.HotKey(keys, self._emit_activated)
+            self._hotkey = hotkey
             self._listener = keyboard.Listener(
-                on_press=self._for_canonical(self._hotkey.press),
-                on_release=self._for_canonical(self._hotkey.release),
+                on_press=self._for_canonical(hotkey, hotkey.press),
+                on_release=self._for_canonical(hotkey, hotkey.release),
             )
             self._listener.daemon = True
             self._listener.start()
+            if sys.platform == "win32" and not self._wait_for_windows_hook():
+                raise RuntimeError("Windows 键盘钩子未就绪")
+            return True
         except Exception as exc:  # noqa: BLE001 - GUI apps should degrade gracefully.
-            self._listener = None
-            self._hotkey = None
+            self.stop()
             print(f"全局快捷键启动失败：{exc}", file=sys.stderr)
+            return False
+
+    def _wait_for_windows_hook(self) -> bool:
+        from pynput._util.win32 import SystemHook
+
+        # pynput marks the listener ready before SetWindowsHookEx returns.
+        listener = self._listener
+        deadline = time.monotonic() + 1.0
+        while listener.is_alive() and time.monotonic() < deadline:
+            hook = SystemHook._HOOKS.get(listener.ident)
+            if hook is not None and hook._hook is not None:
+                return bool(hook._hook) and listener.running and listener.is_alive()
+            time.sleep(0.01)
+        return False
 
     def stop(self) -> None:
-        if self._listener is not None:
-            try:
-                self._listener.stop()
-            except Exception as exc:  # noqa: BLE001
-                print(f"全局快捷键停止失败：{exc}", file=sys.stderr)
+        listener = self._listener
         self._listener = None
         self._hotkey = None
+        if listener is not None:
+            try:
+                if sys.platform != "win32":
+                    listener.stop()
+                elif listener.is_alive():
+                    listener.stop()
+                    listener.join(timeout=1.0)
+                    if listener.is_alive():
+                        raise RuntimeError("Windows 键盘监听线程停止超时")
+            except Exception as exc:  # noqa: BLE001
+                print(f"全局快捷键停止失败：{exc}", file=sys.stderr)
         self._stop_carbon()
 
     def _start_carbon(self, hotkey_text: str) -> bool:
@@ -262,11 +287,14 @@ class GlobalHotkeyManager(QObject):
         self._emit_activated()
         return 0
 
-    def _for_canonical(self, callback: Callable[[object], None]) -> Callable[[object], None]:
+    def _for_canonical(
+        self, hotkey: object, callback: Callable[[object], None]
+    ) -> Callable[[object], None]:
         def wrapper(key: object) -> None:
-            if self._listener is None:
+            listener = self._listener
+            if listener is None or self._hotkey is not hotkey:
                 return
-            callback(self._listener.canonical(key))
+            callback(listener.canonical(key))
 
         return wrapper
 

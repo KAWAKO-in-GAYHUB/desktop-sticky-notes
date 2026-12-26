@@ -4,12 +4,12 @@
 
 ## 下载安装
 
-- [下载 macOS 安装包（Apple Silicon / M 系列芯片）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest/download/DesktopStickyNotes-0.1.0.dmg)
-- [下载 Windows 可执行文件（64 位）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest/download/DesktopStickyNotes-0.1.0.exe)
+- [下载 macOS 安装包（v0.1.0，Apple Silicon / M 系列芯片）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/download/v0.1.0/DesktopStickyNotes-0.1.0.dmg)
+- [下载 Windows 可执行文件（v0.1.1，64 位）](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/download/v0.1.1/DesktopStickyNotes-0.1.1.exe)
 - [查看发布版本](https://github.com/KAWAKO-in-GAYHUB/desktop-sticky-notes/releases/latest)
 
 - **macOS**：打开 DMG，将 `DesktopStickyNotes.app` 拖入 `Applications` 后启动。更新时先退出旧版，再替换应用。应用使用本地 ad-hoc 签名，未经 Apple Developer ID 公证；若首次打开被系统拦截，请在确认下载来源可信后，到“系统设置 -> 隐私与安全性”中允许运行。
-- **Windows**：直接双击 `DesktopStickyNotes-0.1.0.exe` 即可运行，程序会在任务栏右下角系统托盘中显示图标（支持右键菜单新建便签、全局设置与退出程序）。
+- **Windows**：直接双击 `DesktopStickyNotes-0.1.1.exe` 即可运行，程序会在任务栏右下角系统托盘中显示图标（支持右键菜单新建便签、全局设置与退出程序）。
 
 其他平台请从源码运行或自行打包。
 
@@ -80,7 +80,7 @@ python main.py
 
 ```text
 dist/DesktopStickyNotes.app
-dist/DesktopStickyNotes-0.1.0.dmg
+dist/DesktopStickyNotes-0.1.1.dmg
 ```
 
 `img.png` 会被转换为 macOS `.icns` 图标，并同时用于 Python 直接运行、`.app` 和 DMG 内的应用图标。DMG 默认只做本地 ad-hoc 签名，不做 Apple Developer ID 公证；在其他 Mac 首次打开时，可能需要在系统安全设置里允许运行。

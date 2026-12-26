@@ -10,7 +10,7 @@ from pathlib import Path
 
 EXPECTED_PYTHON = Path("/Users/kawako/opt/anaconda3/envs/note/bin/python")
 APP_NAME = "DesktopStickyNotes"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 BUILD_DIR = ROOT_DIR / "build"

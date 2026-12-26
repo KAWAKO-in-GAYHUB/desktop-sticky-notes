@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import ctypes
 import sys
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +27,23 @@ from .settings_dialog import SettingsDialog
 APP_ICON_NAME = "img.png"
 
 
+@contextmanager
+def windows_single_instance(name: str = r"Local\DesktopStickyNotes"):
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel.CreateMutexW(None, False, name)
+    error = ctypes.get_last_error()
+    if not handle:
+        raise ctypes.WinError(error)
+    # The open handle keeps the named object alive without taking ownership.
+    try:
+        yield error != 183  # ERROR_ALREADY_EXISTS
+    finally:
+        kernel.CloseHandle(handle)
+
+
 class StickyNotesController(QObject):
     def __init__(self, app: QApplication) -> None:
         super().__init__()
@@ -36,7 +55,7 @@ class StickyNotesController(QObject):
 
         self.hotkeys = GlobalHotkeyManager(self)
         self.hotkeys.activated.connect(self.create_note)
-        self.hotkeys.restart(self.settings.new_note_hotkey)
+        self._restart_hotkey()
 
         self.app.installEventFilter(self)
         self.app.aboutToQuit.connect(self.hotkeys.stop)
@@ -50,6 +69,7 @@ class StickyNotesController(QObject):
 
     def create_note(self) -> None:
         note = StickyNoteWindow(self, self.settings)
+        note.set_local_shortcut_enabled(self._local_shortcut_enabled)
         self.notes.add(note)
         self._place_note(note)
         note.show()
@@ -112,10 +132,15 @@ class StickyNotesController(QObject):
             )
 
         self.settings = new_settings
-        self.hotkeys.restart(self.settings.new_note_hotkey)
+        self._restart_hotkey()
+        self._update_tray_tooltip()
+
+    def _restart_hotkey(self) -> None:
+        active = self.hotkeys.restart(self.settings.new_note_hotkey)
+        self._local_shortcut_enabled = sys.platform != "win32" or not active
         for note in self.notes:
             note.update_new_note_shortcut(self.settings.new_note_hotkey)
-        self._update_tray_tooltip()
+            note.set_local_shortcut_enabled(self._local_shortcut_enabled)
 
     def request_exit(self) -> None:
         if not self._confirm_exit():
@@ -211,6 +236,13 @@ class StickyNotesController(QObject):
 
 
 def main() -> int:
+    if sys.platform == "win32":
+        with windows_single_instance() as first:
+            return _run_app() if first else 0
+    return _run_app()
+
+
+def _run_app() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("桌面便签")
     app.setOrganizationName("DesktopStickyNotes")
